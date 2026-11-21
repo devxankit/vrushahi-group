@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
 import Icon from '@/components/ui/Icon'
 import Button from '@/components/ui/Button'
-import { getAboutLinks, getGroupMenuColumns } from '@/data/navigation'
-import { businessUnits } from '@/data/businessUnits'
+import { useNavigation } from '@/hooks/useNavigation'
+import { useSiteContent } from '@/context/SiteContentContext'
 import { cn } from '@/lib/cn'
 
 /**
@@ -40,14 +40,14 @@ function ColumnHeading({ children }) {
 
 /** About dropdown — a single narrow column. */
 export function AboutPanel({ onNavigate }) {
-  const links = getAboutLinks()
+  const { aboutLinks: links, aboutMenuHeading, labels } = useNavigation()
 
   return (
     <div className="w-72 p-3">
-      <ColumnHeading>About Vrushahi</ColumnHeading>
+      <ColumnHeading>{aboutMenuHeading}</ColumnHeading>
       <ul className="flex flex-col">
         <li>
-          <MenuLink to="/about" label="Overview" onNavigate={onNavigate} />
+          <MenuLink to="/about" label={labels.overview} onNavigate={onNavigate} />
         </li>
         {links.map((link) => (
           <li key={link.to}>
@@ -61,15 +61,15 @@ export function AboutPanel({ onNavigate }) {
 
 /** Group mega-panel — 4 balanced columns + promo card. */
 export function GroupPanel({ onNavigate }) {
-  const columns = getGroupMenuColumns()
+  const { groupColumns: columns, groupMenu } = useNavigation()
+  const { units } = useSiteContent()
 
   return (
     <div className="grid w-[min(76rem,calc(100vw-3rem))] gap-8 p-6 lg:grid-cols-12">
       <div className="grid gap-x-6 gap-y-6 sm:grid-cols-2 lg:col-span-9 lg:grid-cols-4">
         {columns.map((column) => (
           <div key={column.title} className="min-w-0 flex flex-col gap-4">
-            {column.clusters ? (
-              column.clusters.map((cluster) => (
+            {column.clusters.map((cluster) => (
                 <div key={cluster.title} className="min-w-0">
                   <ColumnHeading>{cluster.title}</ColumnHeading>
                   <ul className="flex flex-col">
@@ -80,19 +80,7 @@ export function GroupPanel({ onNavigate }) {
                     ))}
                   </ul>
                 </div>
-              ))
-            ) : (
-              <div className="min-w-0">
-                <ColumnHeading>{column.title}</ColumnHeading>
-                <ul className="flex flex-col">
-                  {column.links.map((link) => (
-                    <li key={link.to}>
-                      <MenuLink to={link.to} label={link.label} onNavigate={onNavigate} />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+            ))}
           </div>
         ))}
       </div>
@@ -100,11 +88,9 @@ export function GroupPanel({ onNavigate }) {
       <div className="lg:col-span-3">
         <div className="flex h-full flex-col justify-between gap-5 rounded-2xl bg-ink-950 p-6 text-white shadow-xl">
           <div>
-            <p className="font-display text-3xl font-bold">{businessUnits.length}</p>
-            <p className="mt-1 text-sm font-medium text-white/80">divisions, one group</p>
-            <p className="mt-3 text-xs leading-relaxed text-white/55">
-              From agriculture and export to fintech, media, mining and digital entertainment.
-            </p>
+            <p className="font-display text-3xl font-bold">{units.length}</p>
+            <p className="mt-1 text-sm font-medium text-white/80">{groupMenu.promoTitle}</p>
+            <p className="mt-3 text-xs leading-relaxed text-white/55">{groupMenu.promoText}</p>
           </div>
           <Button
             to="/group"
@@ -114,7 +100,7 @@ export function GroupPanel({ onNavigate }) {
             onClick={onNavigate}
             className={cn('w-full')}
           >
-            View all divisions
+            {groupMenu.promoButtonLabel}
           </Button>
         </div>
       </div>

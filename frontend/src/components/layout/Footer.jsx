@@ -3,8 +3,9 @@ import Container from '@/components/ui/Container'
 import Icon from '@/components/ui/Icon'
 import SocialIcons from '@/components/ui/SocialIcons'
 import Reveal from '@/components/motion/Reveal'
-import { getFooterColumns } from '@/data/navigation'
-import { formatCopyrightYears, siteConfig } from '@/config/site'
+import { useNavigation } from '@/hooks/useNavigation'
+import { useSiteContent } from '@/context/SiteContentContext'
+import { copyrightYears, emailHref, phoneHref } from '@/lib/content'
 import { cn } from '@/lib/cn'
 import Logo from './Logo'
 
@@ -22,8 +23,18 @@ import Logo from './Logo'
  * here if a mailing-list provider is chosen later.
  */
 export default function Footer() {
-  const columns = getFooterColumns()
-  const { address, phone, phoneHref, email, emailHref } = siteConfig.contact
+  const { footerColumns: columns } = useNavigation()
+  const { site } = useSiteContent()
+  const { phone, email } = site.contact || {}
+  const address = site.contact?.address || {}
+  const copyright = site.copyright || {}
+  const cityLine = [
+    [address.city, address.postalCode].filter(Boolean).join(' '),
+    address.state,
+    address.country,
+  ]
+    .filter(Boolean)
+    .join(', ')
 
   return (
     <footer className="relative overflow-hidden bg-ink-950 text-white/70">
@@ -44,21 +55,21 @@ export default function Footer() {
             <Logo tone="light" />
 
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-white/55">
-              {siteConfig.description}
+              {site.description}
             </p>
 
             <address className="mt-7 flex flex-col gap-3.5 text-sm not-italic">
               <span className="flex items-start gap-3">
                 <Icon name="mapPin" size={17} className="mt-0.5 text-brand-500" />
                 <span className="leading-relaxed">
-                  {address.lines.join(', ')}
+                  {(address.lines || []).join(', ')}
                   <br />
-                  {address.city} {address.postalCode}, {address.state}, {address.country}
+                  {cityLine}
                 </span>
               </span>
 
               <a
-                href={phoneHref}
+                href={phoneHref(phone)}
                 className="flex items-center gap-3 transition-colors hover:text-white"
               >
                 <Icon name="phone" size={17} className="text-brand-500" />
@@ -66,7 +77,7 @@ export default function Footer() {
               </a>
 
               <a
-                href={emailHref}
+                href={emailHref(email)}
                 className="flex items-center gap-3 transition-colors hover:text-white"
               >
                 <Icon name="mail" size={17} className="text-brand-500" />
@@ -111,20 +122,22 @@ export default function Footer() {
 
         <div className="flex flex-col items-center justify-between gap-3 border-t border-white/10 py-6 text-xs text-white/45 sm:flex-row">
           <p>
-            Copyright © {formatCopyrightYears()} — {siteConfig.copyright.holder}. All
+            Copyright © {copyrightYears(copyright.startYear)} — {copyright.holder}. All
             Rights Reserved.
           </p>
-          <p>
-            Web Developed by{' '}
-            <a
-              href={siteConfig.copyright.developer.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-white/70 transition-colors hover:text-amber-brand-400"
-            >
-              {siteConfig.copyright.developer.name}
-            </a>
-          </p>
+          {copyright.developerName ? (
+            <p>
+              Web Developed by{' '}
+              <a
+                href={copyright.developerUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-white/70 transition-colors hover:text-amber-brand-400"
+              >
+                {copyright.developerName}
+              </a>
+            </p>
+          ) : null}
         </div>
       </Container>
     </footer>

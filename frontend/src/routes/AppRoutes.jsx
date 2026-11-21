@@ -4,6 +4,7 @@ import MainLayout from '@/layouts/MainLayout'
 import AdminLayout from '@/layouts/AdminLayout'
 import AdminProtectedRoute from '@/components/admin/AdminProtectedRoute'
 import { AuthProvider } from '@/context/AuthContext'
+import { SiteContentProvider } from '@/context/SiteContentContext'
 import PageLoader from '@/components/ui/PageLoader'
 import ScrollToTop from './ScrollToTop'
 
@@ -43,8 +44,14 @@ export default function AppRoutes() {
 
       <Suspense fallback={<PageLoader />}>
         <Routes>
-          {/* Public Main Website Layout */}
-          <Route element={<MainLayout />}>
+          {/* Public Main Website Layout — all content comes from the database */}
+          <Route
+            element={
+              <SiteContentProvider>
+                <MainLayout />
+              </SiteContentProvider>
+            }
+          >
             <Route path="/" element={<Home />} />
 
             <Route path="/about" element={<AboutIndex />} />

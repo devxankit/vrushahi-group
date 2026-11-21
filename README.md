@@ -26,37 +26,31 @@ Both read a `.env`; copy `.env.example` in each directory to get started. The AP
 defaults to `MAIL_PROVIDER=console`, which prints submissions to the terminal
 instead of emailing them, so the forms work end to end with nothing configured.
 
-## Two things you will want to change
+## Managing content
 
-**Swapping in real images.** Every image is a labelled placeholder — no legacy
-artwork was carried over. Each business unit owns its image fields in
-`frontend/src/data/businessUnits.js`, and swapping one in is two lines:
+Everything the public website shows comes from MongoDB and is edited in the
+admin panel (`/admin`). Nothing is hardcoded in the frontend.
 
-```js
-heroImage: '/images/agriculture-hero.jpg',   // was null
-imageStatus: 'final',                        // was 'placeholder'
-```
+- **Admin → Site Content**: company name, logo, phone, email, address, map,
+  social links, copyright, menu labels and mega-menu grouping, home page (hero,
+  featured cards, Our Experience), the call-to-action band, all About pages,
+  Group page, Contract Farming, Career and Contact page text, Privacy Policy and
+  Terms. Every image field has an upload button.
+- **Admin → Divisions Manager**: add, edit, reorder or delete divisions,
+  including images, cluster, sections and sub-page links. A new division
+  appears in the home grid, mega-menu, mobile drawer, footer and `/group`
+  automatically. A division in a cluster that the mega-menu doesn't list shows
+  up under a "More" column until you add it in Site Content → Navigation.
 
-`PlaceholderImage` renders the labelled panel while the status is `placeholder`
-and a lazy-loaded responsive `<img>` once it is `final`. No component changes.
-The logo is also a placeholder — see `frontend/src/components/layout/Logo.jsx`.
+Text fields accept `{count}`, which is replaced with the live number of divisions.
 
-**Filling in the pending copy.** Ten pages carry clearly-marked interim text
-(PRD B10). Find them all with:
+The frontend loads all content in one request (`GET /api/content`) and caches
+the last response in the browser so repeat visits render instantly.
 
-```bash
-grep -rn "contentStatus: 'placeholder'" frontend/src/data
-```
-
-Replacing a unit's `body` array and flipping `contentStatus` to `'complete'`
-removes the "Content pending" badge and the in-page notice automatically.
-
-## Adding a 16th division
-
-Add one object to `businessUnits` in `frontend/src/data/businessUnits.js`. The
-homepage grid, the Group mega-menu, the mobile drawer, the footer column, the
-`/group` index and the `/group/:slug` page all read from that array, so nothing
-else needs touching.
+**Defaults.** On every start the API fills in any missing content sections from
+`backend/src/content/` (insert-only: it never overwrites anything saved in the
+admin). `npm run seed` does the same and also creates the default admin user
+if none exists. It never resets an existing password or deletes divisions.
 
 ## Checks
 

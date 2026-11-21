@@ -1,17 +1,16 @@
 import { motion } from 'motion/react'
-import { siteConfig } from '@/config/site'
+import { useSiteContent } from '@/context/SiteContentContext'
+import { socialLinks } from '@/lib/content'
 import { cn } from '@/lib/cn'
 import Icon from './Icon'
 
 /**
- * Renders only the social accounts confirmed to exist.
- *
- * The legacy footer shipped four icons of which three linked to "#" (PRD A2 /
- * B6.6). Rather than repeat that, this maps over `siteConfig.socials` — add an
- * entry there as each account is confirmed and its icon appears here.
+ * Social profile links, managed in Admin → Site Content → General & Contact.
+ * Only entries with a URL and a supported platform are shown.
  */
 export default function SocialIcons({ className, iconSize = 18 }) {
-  const socials = siteConfig.socials
+  const { site } = useSiteContent()
+  const socials = socialLinks(site.socials)
 
   if (!socials.length) return null
 
@@ -23,7 +22,7 @@ export default function SocialIcons({ className, iconSize = 18 }) {
             href={social.href}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={`${siteConfig.name} on ${social.label}`}
+            aria-label={`${site.name} on ${social.label}`}
             className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-white/70 transition-colors duration-200 hover:text-white"
             whileHover={{
               scale: 1.08,

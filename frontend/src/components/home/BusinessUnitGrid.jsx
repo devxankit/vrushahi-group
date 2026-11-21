@@ -1,6 +1,6 @@
 import StaggerGroup from '@/components/motion/StaggerGroup'
 import StaggerItem from '@/components/motion/StaggerItem'
-import { businessUnits } from '@/data/businessUnits'
+import { useSiteContent } from '@/context/SiteContentContext'
 import BusinessUnitCard from './BusinessUnitCard'
 
 /**
@@ -11,7 +11,9 @@ import BusinessUnitCard from './BusinessUnitCard'
  * linked to the wrong page. This maps over the data, so it is always complete
  * and always correct.
  */
-export default function BusinessUnitGrid({ units = businessUnits, className }) {
+export default function BusinessUnitGrid({ units: unitsProp, className }) {
+  const { units: allUnits } = useSiteContent()
+  const units = unitsProp ?? allUnits
   return (
     <StaggerGroup
       as="ul"

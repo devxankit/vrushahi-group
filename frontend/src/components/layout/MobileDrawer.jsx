@@ -5,8 +5,9 @@ import Button from '@/components/ui/Button'
 import Icon from '@/components/ui/Icon'
 import SocialIcons from '@/components/ui/SocialIcons'
 import { EASE_OUT } from '@/components/motion/variants'
-import { getAboutLinks, getGroupMenuColumns, getPrimaryNav } from '@/data/navigation'
-import { siteConfig } from '@/config/site'
+import { useNavigation } from '@/hooks/useNavigation'
+import { useSiteContent } from '@/context/SiteContentContext'
+import { emailHref, phoneHref } from '@/lib/content'
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll'
 import { cn } from '@/lib/cn'
 import Logo from './Logo'
@@ -73,9 +74,9 @@ export default function MobileDrawer({ open, onClose }) {
     }
   }, [open, onClose])
 
-  const nav = getPrimaryNav()
-  const aboutLinks = getAboutLinks()
-  const groupColumns = getGroupMenuColumns()
+  const { primary: nav, aboutLinks, groupColumns, labels, headerCtaLabel } = useNavigation()
+  const { site } = useSiteContent()
+  const { phone, email } = site.contact || {}
   const accordionDuration = prefersReducedMotion ? 0 : 0.32
 
   return (
@@ -165,7 +166,7 @@ export default function MobileDrawer({ open, onClose }) {
                         className="overflow-hidden"
                       >
                         <div className="px-2 pt-1 pb-3">
-                          <SubLink to={item.to} label="Overview" onClose={onClose} />
+                          <SubLink to={item.to} label={labels.overview} onClose={onClose} />
 
                           {item.id === 'about'
                             ? aboutLinks.map((link) => (
@@ -178,8 +179,7 @@ export default function MobileDrawer({ open, onClose }) {
                               ))
                             : groupColumns.map((column) => (
                                 <div key={column.title} className="mt-3 first:mt-2">
-                                  {column.clusters
-                                    ? column.clusters.map((cluster) => (
+                                  {column.clusters.map((cluster) => (
                                         <div key={cluster.title} className="mt-3 first:mt-0">
                                           <p className="px-4 pb-1 text-[11px] font-semibold tracking-[0.16em] text-ink-400 uppercase">
                                             {cluster.title}
@@ -193,22 +193,7 @@ export default function MobileDrawer({ open, onClose }) {
                                             />
                                           ))}
                                         </div>
-                                      ))
-                                    : (
-                                        <>
-                                          <p className="px-4 pb-1 text-[11px] font-semibold tracking-[0.16em] text-ink-400 uppercase">
-                                            {column.title}
-                                          </p>
-                                          {column.links.map((link) => (
-                                            <SubLink
-                                              key={link.to}
-                                              to={link.to}
-                                              label={link.label}
-                                              onClose={onClose}
-                                            />
-                                          ))}
-                                        </>
-                                      )}
+                                      ))}
                                 </div>
                               ))}
                         </div>
@@ -221,23 +206,23 @@ export default function MobileDrawer({ open, onClose }) {
 
             <div className="border-t border-ink-200 bg-ink-50 px-5 py-5">
               <Button to="/contact" fullWidth onClick={onClose} className="mb-4">
-                Get in touch
+                {headerCtaLabel}
               </Button>
 
               <div className="flex flex-col gap-2 text-sm text-ink-600">
                 <a
-                  href={siteConfig.contact.phoneHref}
+                  href={phoneHref(phone)}
                   className="flex items-center gap-2.5 transition-colors hover:text-brand-700"
                 >
                   <Icon name="phone" size={15} className="text-ink-400" />
-                  {siteConfig.contact.phone}
+                  {phone}
                 </a>
                 <a
-                  href={siteConfig.contact.emailHref}
+                  href={emailHref(email)}
                   className="flex items-center gap-2.5 transition-colors hover:text-brand-700"
                 >
                   <Icon name="mail" size={15} className="text-ink-400" />
-                  {siteConfig.contact.email}
+                  {email}
                 </a>
               </div>
 

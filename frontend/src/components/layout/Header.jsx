@@ -5,7 +5,7 @@ import Container from '@/components/ui/Container'
 import Button from '@/components/ui/Button'
 import Icon from '@/components/ui/Icon'
 import { menuPanel } from '@/components/motion/variants'
-import { getPrimaryNav } from '@/data/navigation'
+import { useNavigation } from '@/hooks/useNavigation'
 import { useScrolled } from '@/hooks/useScrolled'
 import { cn } from '@/lib/cn'
 import Logo from './Logo'
@@ -22,7 +22,7 @@ export default function Header() {
   const scrolled = useScrolled(8)
   const { pathname } = useLocation()
 
-  const nav = getPrimaryNav()
+  const { primary: nav, headerCtaLabel } = useNavigation()
 
   const cancelClose = useCallback(() => {
     if (closeTimer.current) {
@@ -160,7 +160,7 @@ export default function Header() {
 
             <div className="flex items-center gap-2">
               <Button to="/contact" size="sm" className="hidden sm:inline-flex">
-                Get in touch
+                {headerCtaLabel}
               </Button>
 
               <button

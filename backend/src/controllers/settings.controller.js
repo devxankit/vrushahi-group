@@ -1,5 +1,6 @@
 import SiteSetting from '../models/SiteSetting.js'
 import { ApiError } from '../utils/ApiError.js'
+import { SETTING_KEYS } from '../content/defaultSettings.js'
 
 export async function getSetting(req, res) {
   const { key } = req.params
@@ -20,8 +21,12 @@ export async function updateSetting(req, res) {
   const { key } = req.params
   const { data } = req.body
 
-  if (!data) {
-    throw new ApiError(400, 'Data is required')
+  if (!SETTING_KEYS.includes(key)) {
+    throw new ApiError(400, `Unknown setting "${key}"`)
+  }
+
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new ApiError(400, 'Data must be an object')
   }
 
   const setting = await SiteSetting.findOneAndUpdate(

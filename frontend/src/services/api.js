@@ -1,5 +1,3 @@
-import { businessUnits as fallbackUnits } from '@/data/businessUnits'
-
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
 
 function getAuthHeader() {
@@ -63,33 +61,27 @@ export async function changeAdminPassword(passwordData) {
   return data
 }
 
+// --- Public site content (everything the website renders) ---
+export async function fetchSiteContent() {
+  const res = await fetch(`${API_BASE}/content`)
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok || !data.success) throw new Error(data.message || 'Failed to load site content')
+  return { settings: data.settings || {}, units: data.units || [] }
+}
+
 // --- Units ---
 export async function fetchUnits() {
-  try {
-    const res = await fetch(`${API_BASE}/units`)
-    if (res.ok) {
-      const data = await res.json()
-      if (data.units && data.units.length > 0) {
-        return data.units
-      }
-    }
-  } catch (err) {
-    console.warn('Backend API unavailable, using local businessUnits data:', err.message)
-  }
-  return fallbackUnits
+  const res = await fetch(`${API_BASE}/units`)
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.message || 'Failed to load divisions')
+  return data.units || []
 }
 
 export async function fetchUnitBySlug(slug) {
-  try {
-    const res = await fetch(`${API_BASE}/units/${slug}`)
-    if (res.ok) {
-      const data = await res.json()
-      if (data.unit) return data.unit
-    }
-  } catch (err) {
-    console.warn('Backend API unavailable, using local slug lookup:', err.message)
-  }
-  return fallbackUnits.find((u) => u.slug === slug)
+  const res = await fetch(`${API_BASE}/units/${slug}`)
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.message || 'Division not found')
+  return data.unit
 }
 
 export async function createUnitAdmin(unitData) {
@@ -132,7 +124,7 @@ export async function deleteUnitAdmin(slug) {
   return data
 }
 
-export async function uploadUnitImageAdmin(file) {
+export async function uploadImageAdmin(file) {
   const formData = new FormData()
   formData.append('image', file)
 
@@ -226,16 +218,20 @@ export async function submitCareerFormAPI(formData) {
 
 // --- Settings ---
 export async function fetchSetting(key) {
-  try {
-    const res = await fetch(`${API_BASE}/settings/${key}`)
-    if (res.ok) {
-      const data = await res.json()
-      return data.data
-    }
-  } catch (err) {
-    console.warn(`Backend API unavailable for setting "${key}":`, err.message)
-  }
-  return null
+  const res = await fetch(`${API_BASE}/settings/${key}`)
+  const data = await res.json().catch(() => ({}))
+  if (res.status === 404) return null
+  if (!res.ok) throw new Error(data.message || `Failed to load "${key}"`)
+  return data.data
+}
+
+export async function fetchAllSettingsAdmin() {
+  const res = await fetch(`${API_BASE}/settings/admin/all`, {
+    headers: { ...getAuthHeader() },
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.message || 'Failed to load settings')
+  return Object.fromEntries((data.settings || []).map((s) => [s.key, s.data]))
 }
 
 export async function updateSettingAdmin(key, settingData) {

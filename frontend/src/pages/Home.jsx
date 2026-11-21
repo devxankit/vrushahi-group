@@ -6,16 +6,15 @@ import ValueProps from '@/components/home/ValueProps'
 import ExperienceBlock from '@/components/home/ExperienceBlock'
 import BusinessUnitGrid from '@/components/home/BusinessUnitGrid'
 import CtaBand from '@/components/home/CtaBand'
-import { businessUnits } from '@/data/businessUnits'
-import { siteConfig } from '@/config/site'
+import { useSiteContent } from '@/context/SiteContentContext'
 
 export default function Home() {
+  const { home, site, t } = useSiteContent()
+  const groupSection = home.groupSection || {}
+
   return (
     <>
-      <Seo
-        title="Diversified Business Conglomerate in Sangli"
-        description={siteConfig.description}
-      />
+      <Seo title={home.seo?.title} description={home.seo?.description || site.description} />
 
       {/* The page's single <h1> lives in the hero — the legacy pages carried
           several per page (PRD B7). */}
@@ -26,9 +25,9 @@ export default function Home() {
       <section className="py-20 sm:py-28">
         <Container width="wide">
           <SectionHeading
-            eyebrow="Our Group"
-            title={`${businessUnits.length} divisions, one group`}
-            description="Vrushahi operates across agriculture and export, digital marketing, events and entertainment, mining, infrastructure, education and IT."
+            eyebrow={groupSection.eyebrow}
+            title={t(groupSection.title)}
+            description={t(groupSection.description)}
           />
 
           <div className="mt-14">

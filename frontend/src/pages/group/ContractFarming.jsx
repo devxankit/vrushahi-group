@@ -9,19 +9,17 @@ import Reveal from '@/components/motion/Reveal'
 import StaggerGroup from '@/components/motion/StaggerGroup'
 import StaggerItem from '@/components/motion/StaggerItem'
 import CtaBand from '@/components/home/CtaBand'
-import { contractFarming } from '@/data/contractFarming'
+import { useSiteContent } from '@/context/SiteContentContext'
 
 /**
- * /group/agriculture/contract-farming
- *
- * The orphaned Agri1.html article, promoted to a real page (PRD B11.6 — the
- * client chose a dedicated sub-page over folding it into the Agriculture page).
- *
- * The three section headings are verbatim from the PRD; the bullet text is not
- * in the PRD and the legacy folder is not available, so the points are empty and
- * the page says so. Fill in data/contractFarming.js to complete it.
+ * /group/agriculture/contract-farming — content managed in
+ * Admin → Site Content → Contract Farming. A section with no points shows its
+ * "pending" note instead.
  */
 export default function ContractFarming() {
+  const { contractFarming } = useSiteContent()
+  const parent = contractFarming.parent || {}
+  const sections = contractFarming.sections || []
   const isPending = contractFarming.contentStatus === 'placeholder'
 
   return (
@@ -35,15 +33,15 @@ export default function ContractFarming() {
         breadcrumbs={[
           { label: 'Home', to: '/' },
           { label: 'Group', to: '/group' },
-          { label: contractFarming.parent.label, to: contractFarming.parent.to },
+          ...(parent.label ? [{ label: parent.label, to: parent.to }] : []),
           { label: contractFarming.title },
         ]}
         badge={isPending ? <Badge variant="pending">Content pending</Badge> : null}
         image={{
-          alt: 'Indian agricultural expert and local farmer in commercial farm field',
-          label: 'Contract Farming',
-          src: '/images/contract-farming.png',
-          status: 'final',
+          alt: contractFarming.imageAlt || '',
+          label: contractFarming.title,
+          src: contractFarming.image || null,
+          status: contractFarming.image ? 'final' : 'placeholder',
         }}
       />
 
@@ -52,22 +50,22 @@ export default function ContractFarming() {
           {isPending ? (
             <ContentPendingNotice
               className="mb-12"
-              title="This article is awaiting its source text"
-              message="The Contract Farming article existed on the legacy site's unlinked Agri1.html page. Its section structure is preserved below, but the body text was not captured in the migration document and needs to be supplied before this page goes live."
+              title={contractFarming.pendingTitle}
+              message={contractFarming.pendingMessage}
             />
           ) : null}
 
           <StaggerGroup className="flex flex-col gap-12" stagger={0.1}>
-            {contractFarming.sections.map((section) => (
-              <StaggerItem key={section.id} as="section">
+            {sections.map((section, sectionIndex) => (
+              <StaggerItem key={`${sectionIndex}-${section.title}`} as="section">
                 <h2 className="font-display text-2xl font-semibold text-ink-900 sm:text-3xl">
                   {section.title}
                 </h2>
 
-                {section.points.length ? (
+                {section.points?.length ? (
                   <ul className="mt-6 flex flex-col gap-3.5">
-                    {section.points.map((point) => (
-                      <li key={point.slice(0, 40)} className="flex gap-3.5">
+                    {section.points.map((point, pointIndex) => (
+                      <li key={`${pointIndex}-${point.slice(0, 40)}`} className="flex gap-3.5">
                         <Icon
                           name="chevronRight"
                           size={18}
@@ -89,11 +87,13 @@ export default function ContractFarming() {
             ))}
           </StaggerGroup>
 
-          <Reveal className="mt-16">
-            <Button to={contractFarming.parent.to} variant="outline" icon="arrowRight">
-              Back to {contractFarming.parent.label}
-            </Button>
-          </Reveal>
+          {parent.label && parent.to ? (
+            <Reveal className="mt-16">
+              <Button to={parent.to} variant="outline" icon="arrowRight">
+                Back to {parent.label}
+              </Button>
+            </Reveal>
+          ) : null}
         </Container>
       </section>
 

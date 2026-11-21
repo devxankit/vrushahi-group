@@ -1,8 +1,58 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { fetchUnitBySlug, updateUnitAdmin, uploadUnitImageAdmin } from '@/services/api'
+import { fetchUnitBySlug, fetchUnits, updateUnitAdmin, uploadImageAdmin } from '@/services/api'
 import Icon from '@/components/ui/Icon'
 import PageLoader from '@/components/ui/PageLoader'
+import { FieldGrid } from '@/components/admin/ContentFields'
+
+/** Extra division fields edited with the shared admin field kit. */
+const extraFields = [
+  {
+    name: 'subPage',
+    type: 'group',
+    label: 'Linked sub-page (optional)',
+    help: 'A highlighted link card shown below the body text, e.g. to the Contract Farming article. Leave the label empty to hide it.',
+    fields: [
+      { name: 'label', label: 'Link title', type: 'text' },
+      { name: 'to', label: 'Link path', type: 'text', placeholder: '/group/agriculture/contract-farming' },
+      { name: 'description', label: 'Description', type: 'textarea', rows: 2 },
+    ],
+  },
+  {
+    name: 'sections',
+    type: 'list',
+    label: 'Content sections (optional)',
+    help: 'Extra headed sections below the body text — e.g. a list of services.',
+    addLabel: 'Add section',
+    newItem: () => ({ title: '', body: [], items: [] }),
+    itemLabel: (item, i) => item.title || `Section ${i + 1}`,
+    fields: [
+      { name: 'title', label: 'Section heading', type: 'text', wide: true },
+      { name: 'body', label: 'Intro paragraphs (blank line between paragraphs)', type: 'paragraphs', rows: 4 },
+      {
+        name: 'items',
+        type: 'list',
+        label: 'Cards in this section',
+        addLabel: 'Add card',
+        newItem: () => ({ title: '', body: '', cta: { label: '', to: '' } }),
+        itemLabel: (item, i) => item.title || `Card ${i + 1}`,
+        fields: [
+          { name: 'title', label: 'Card title', type: 'text', wide: true },
+          { name: 'body', label: 'Card text', type: 'textarea', rows: 3 },
+          {
+            name: 'cta',
+            type: 'group',
+            label: 'Card link (optional)',
+            fields: [
+              { name: 'label', label: 'Link text', type: 'text' },
+              { name: 'to', label: 'Link path', type: 'text', placeholder: '/contact' },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+]
 
 export default function AdminDivisionEdit() {
   const { slug } = useParams()
@@ -26,7 +76,10 @@ export default function AdminDivisionEdit() {
     contentStatus: 'complete',
     imageStatus: 'final',
     sections: [],
+    subPage: { label: '', to: '', description: '' },
+    order: 0,
   })
+  const [clusterOptions, setClusterOptions] = useState([])
 
   const [bodyText, setBodyText] = useState('')
 
@@ -34,7 +87,8 @@ export default function AdminDivisionEdit() {
     async function loadUnit() {
       try {
         setLoading(true)
-        const data = await fetchUnitBySlug(slug)
+        const [data, allUnits] = await Promise.all([fetchUnitBySlug(slug), fetchUnits()])
+        setClusterOptions([...new Set(allUnits.map((u) => u.cluster).filter(Boolean))])
         if (data) {
           setUnit({
             ...data,
@@ -42,6 +96,8 @@ export default function AdminDivisionEdit() {
             heroImage: data.heroImage || '',
             externalSiteUrl: data.externalSiteUrl || '',
             sections: data.sections || [],
+            subPage: data.subPage || { label: '', to: '', description: '' },
+            order: data.order ?? 0,
           })
           setBodyText(Array.isArray(data.body) ? data.body.join('\n\n') : data.body || '')
         }
@@ -62,7 +118,7 @@ export default function AdminDivisionEdit() {
     try {
       setUploadingImage(true)
       setUploadError('')
-      const result = await uploadUnitImageAdmin(file)
+      const result = await uploadImageAdmin(file)
       if (result && result.url) {
         setUnit((prev) => ({
           ...prev,
@@ -89,11 +145,32 @@ export default function AdminDivisionEdit() {
         .map((p) => p.trim())
         .filter(Boolean)
 
+      const { _id: _ignoredId, __v: _ignoredV, createdAt: _ignoredCreated, updatedAt: _ignoredUpdated, ...editable } = unit
+      const cleanSections = (unit.sections || [])
+        .filter((section) => section.title?.trim())
+        .map((section) => ({
+          title: section.title.trim(),
+          body: section.body || [],
+          items: (section.items || [])
+            .filter((item) => item.title?.trim() && item.body?.trim())
+            .map((item) => ({
+              title: item.title.trim(),
+              body: item.body.trim(),
+              ...(item.cta?.label && item.cta?.to ? { cta: item.cta } : {}),
+            })),
+        }))
+
       const updatedData = {
-        ...unit,
-        cluster: unit.cluster || null,
+        ...editable,
+        cluster: unit.cluster.trim() || null,
         externalSiteUrl: unit.externalSiteUrl || null,
         body: paragraphs,
+        sections: cleanSections,
+        subPage:
+          unit.subPage?.label && unit.subPage?.to
+            ? unit.subPage
+            : { label: '', to: '', description: '' },
+        order: Number(unit.order) || 0,
       }
 
       await updateUnitAdmin(slug, updatedData)
@@ -190,18 +267,36 @@ export default function AdminDivisionEdit() {
               <label className="block text-xs font-semibold text-ink-300 uppercase mb-1.5">
                 Cluster Grouping
               </label>
-              <select
+              <input
+                type="text"
+                list="division-cluster-list"
                 value={unit.cluster}
                 onChange={(e) => setUnit({ ...unit, cluster: e.target.value })}
+                placeholder="Leave empty for a standalone division"
                 className="w-full rounded-xl border border-white/15 bg-ink-950 px-4 py-2.5 text-xs text-white focus:border-brand-500 focus:outline-none"
-              >
-                <option value="">Standalone (No Cluster)</option>
-                <option value="Agri & Market">Agri & Market</option>
-                <option value="Events & Entertainment">Events & Entertainment</option>
-                <option value="Digital Entertainment">Digital Entertainment</option>
-                <option value="Technologies">Technologies</option>
-                <option value="Digital Platforms & Mobility">Digital Platforms & Mobility</option>
-              </select>
+              />
+              <datalist id="division-cluster-list">
+                {clusterOptions.map((cluster) => (
+                  <option key={cluster} value={cluster} />
+                ))}
+              </datalist>
+              <p className="mt-1 text-[11px] text-ink-500">
+                Controls where this division appears in the Group menu and Group page
+                (see Site Content → Navigation &amp; Menus).
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-ink-300 uppercase mb-1.5">
+                Display Order
+              </label>
+              <input
+                type="number"
+                value={unit.order}
+                onChange={(e) => setUnit({ ...unit, order: e.target.value })}
+                className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs text-white focus:border-brand-500 focus:outline-none"
+              />
+              <p className="mt-1 text-[11px] text-ink-500">Lower numbers appear first everywhere on the site.</p>
             </div>
 
             <div>
@@ -377,6 +472,19 @@ export default function AdminDivisionEdit() {
               className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-xs leading-relaxed text-white focus:border-brand-500 focus:outline-none font-mono"
             />
           </div>
+        </div>
+
+        {/* Card 4: Sub-page link & structured sections */}
+        <div className="rounded-3xl border border-white/10 bg-ink-900/80 p-6 space-y-5">
+          <h2 className="font-display text-base font-bold text-white border-b border-white/10 pb-3">
+            Extra Sections & Links
+          </h2>
+          <FieldGrid
+            fields={extraFields}
+            value={{ subPage: unit.subPage, sections: unit.sections }}
+            onChange={(next) => setUnit((prev) => ({ ...prev, ...next }))}
+            idPrefix="division-extra"
+          />
         </div>
 
         {/* Save Bar */}

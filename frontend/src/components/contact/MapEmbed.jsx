@@ -1,5 +1,6 @@
 import Icon from '@/components/ui/Icon'
-import { siteConfig } from '@/config/site'
+import { useSiteContent } from '@/context/SiteContentContext'
+import { mapUrls } from '@/lib/content'
 
 /**
  * Google Maps embed for the contact page.
@@ -12,7 +13,12 @@ import { siteConfig } from '@/config/site'
  * drag down the Lighthouse score (PRD B7).
  */
 export default function MapEmbed({ className }) {
-  const { embedUrl, directionsUrl, label } = siteConfig.map
+  const { site } = useSiteContent()
+  const map = site.map || {}
+  const { embedUrl, directionsUrl } = mapUrls(map)
+  const label = map.label || site.name
+
+  if (map.latitude === undefined || map.longitude === undefined) return null
 
   return (
     <div className={className}>

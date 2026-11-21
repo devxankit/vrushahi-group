@@ -4,38 +4,39 @@ import Container from '@/components/ui/Container'
 import SectionHeading from '@/components/ui/SectionHeading'
 import BusinessUnitGrid from '@/components/home/BusinessUnitGrid'
 import CtaBand from '@/components/home/CtaBand'
-import { CLUSTER_ORDER, businessUnits, getUnitsByCluster } from '@/data/businessUnits'
+import { useSiteContent } from '@/context/SiteContentContext'
+import { clusterOrder } from '@/lib/content'
 
 /**
- * /group — the divisions overview. Recommended as an addition in PRD B3; the
- * legacy site had no landing page behind the "Group" nav item.
+ * /group — the divisions overview. Page text is managed in Admin → Site
+ * Content → Group Page; clusters follow the order of the Group mega-menu
+ * (Admin → Site Content → Navigation); divisions come from Divisions Manager.
  */
 export default function GroupIndex() {
-  const standalone = businessUnits.filter((unit) => !unit.cluster)
+  const { units, groupPage: page, navigation, t } = useSiteContent()
+  const clusters = clusterOrder(units, navigation.groupMenu)
+  const standalone = units.filter((unit) => !unit.cluster)
 
   return (
     <>
-      <Seo
-        title="Our Group"
-        description={`The ${businessUnits.length} divisions of the Vrushahi Group, spanning agriculture and export, digital marketing, events and entertainment, mining, infrastructure, education and IT.`}
-      />
+      <Seo title={page.seoTitle} description={t(page.seoDescription)} />
 
       <PageHero
-        eyebrow="Our Group"
-        title={`${businessUnits.length} divisions, one group`}
-        description="Several divisions run their own operations and microsites. This is the full list, grouped the way the business is organised."
-        breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Group' }]}
+        eyebrow={page.eyebrow}
+        title={t(page.title)}
+        description={t(page.description)}
+        breadcrumbs={[{ label: 'Home', to: '/' }, { label: page.seoTitle || 'Group' }]}
         image={{
-          alt: 'Vrushahi Group multi-industry business divisions establishing view',
-          label: 'Our Group',
-          src: '/images/hero-vrushahi.png',
-          status: 'final',
+          alt: page.imageAlt || '',
+          label: page.eyebrow,
+          src: page.image || null,
+          status: page.image ? 'final' : 'placeholder',
         }}
       />
 
-      {CLUSTER_ORDER.map((cluster, index) => {
-        const units = getUnitsByCluster(cluster)
-        if (!units.length) return null
+      {clusters.map((cluster, index) => {
+        const clusterUnits = units.filter((unit) => unit.cluster === cluster)
+        if (!clusterUnits.length) return null
 
         return (
           <section
@@ -47,9 +48,9 @@ export default function GroupIndex() {
             }
           >
             <Container width="wide">
-              <SectionHeading eyebrow="Cluster" title={cluster} />
+              <SectionHeading eyebrow={page.clusterEyebrow} title={cluster} />
               <div className="mt-10">
-                <BusinessUnitGrid units={units} />
+                <BusinessUnitGrid units={clusterUnits} />
               </div>
             </Container>
           </section>
@@ -59,7 +60,7 @@ export default function GroupIndex() {
       {standalone.length > 0 && (
         <section className="py-16 sm:py-20">
           <Container width="wide">
-            <SectionHeading eyebrow="Also in the group" title="Independent divisions" />
+            <SectionHeading eyebrow={page.standaloneEyebrow} title={page.standaloneTitle} />
             <div className="mt-10">
               <BusinessUnitGrid units={standalone} />
             </div>

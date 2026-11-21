@@ -89,7 +89,8 @@ export default function AdminDivisions() {
 
   if (loading) return <PageLoader />
 
-  const clusters = ['All', 'Agri & Market', 'Events & Entertainment', 'Digital Entertainment', 'Technologies', 'Digital Platforms & Mobility', 'Standalone']
+  const knownClusters = [...new Set(units.map((unit) => unit.cluster).filter(Boolean))]
+  const clusters = ['All', ...knownClusters, 'Standalone']
 
   const filteredUnits = units.filter((unit) => {
     const matchesSearch =
@@ -338,18 +339,19 @@ export default function AdminDivisions() {
                 <label className="block text-xs font-semibold text-ink-300 uppercase mb-1">
                   Cluster Grouping
                 </label>
-                <select
+                <input
+                  type="text"
+                  list="new-unit-cluster-list"
                   value={newUnit.cluster}
                   onChange={(e) => setNewUnit({ ...newUnit, cluster: e.target.value })}
+                  placeholder="Pick an existing cluster, type a new one, or leave empty"
                   className="w-full rounded-xl border border-white/15 bg-ink-950 px-3.5 py-2.5 text-xs text-white focus:border-brand-500 focus:outline-none"
-                >
-                  <option value="">Standalone (No Cluster)</option>
-                  <option value="Agri & Market">Agri & Market</option>
-                  <option value="Events & Entertainment">Events & Entertainment</option>
-                  <option value="Digital Entertainment">Digital Entertainment</option>
-                  <option value="Technologies">Technologies</option>
-                  <option value="Digital Platforms & Mobility">Digital Platforms & Mobility</option>
-                </select>
+                />
+                <datalist id="new-unit-cluster-list">
+                  {knownClusters.map((cluster) => (
+                    <option key={cluster} value={cluster} />
+                  ))}
+                </datalist>
               </div>
 
               <div>

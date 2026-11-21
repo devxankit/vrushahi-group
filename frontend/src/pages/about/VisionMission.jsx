@@ -1,45 +1,47 @@
 import Seo from '@/components/seo/Seo'
 import PageHero from '@/components/layout/PageHero'
 import Container from '@/components/ui/Container'
+import Badge from '@/components/ui/Badge'
+import ContentPendingNotice from '@/components/ui/ContentPendingNotice'
 import StaggerGroup from '@/components/motion/StaggerGroup'
 import StaggerItem from '@/components/motion/StaggerItem'
 import CtaBand from '@/components/home/CtaBand'
-import { visionMission } from '@/data/aboutContent'
+import { useSiteContent } from '@/context/SiteContentContext'
+import { aboutBreadcrumbs, heroImage } from './aboutShared'
 
-/** Copy is PRD A4.3, reproduced verbatim. */
+/** Content managed in Admin → Site Content → About Pages. */
 export default function VisionMission() {
+  const { about } = useSiteContent()
+  const page = about.visionMission || {}
+  const statements = page.statements || []
+  const isPending = page.contentStatus === 'placeholder'
+
   return (
     <>
-      <Seo title={visionMission.title} description={visionMission.summary} />
+      <Seo title={page.title} description={page.summary} />
 
       <PageHero
-        eyebrow={visionMission.eyebrow}
-        title={visionMission.title}
-        description={visionMission.summary}
-        breadcrumbs={[
-          { label: 'Home', to: '/' },
-          { label: 'About', to: '/about' },
-          { label: visionMission.navLabel },
-        ]}
-        image={{
-          alt: 'Strategic vision of Vrushahi Group soaring corporate architecture',
-          label: visionMission.title,
-          src: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=80',
-          status: 'final',
-        }}
+        eyebrow={page.eyebrow}
+        title={page.title}
+        description={page.summary}
+        breadcrumbs={aboutBreadcrumbs(about, page)}
+        badge={isPending ? <Badge variant="pending">Content pending</Badge> : null}
+        image={heroImage(page)}
       />
 
       <section className="py-20 sm:py-24">
         <Container width="wide">
+          {isPending ? <ContentPendingNotice className="mb-10" /> : null}
+
           <StaggerGroup className="grid gap-6 items-stretch lg:grid-cols-2" stagger={0.12}>
-            {visionMission.statements.map((statement, index) => (
-              <StaggerItem key={statement.id} variant="rise" className="h-full">
+            {statements.map((statement, index) => (
+              <StaggerItem key={`${index}-${statement.label}`} variant="rise" className="h-full">
                 <article className="relative flex h-full flex-col gap-5 overflow-hidden rounded-4xl border border-ink-200 bg-white p-9 shadow-card sm:p-11">
                   <span
                     aria-hidden="true"
                     className="absolute -top-6 -right-2 font-display text-[7rem] leading-none font-bold text-ink-100 select-none"
                   >
-                    0{index + 1}
+                    {String(index + 1).padStart(2, '0')}
                   </span>
 
                   <h2 className="relative font-display text-xs font-semibold tracking-[0.2em] text-brand-700 uppercase">

@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import Seo from '@/components/seo/Seo'
 import PageHero from '@/components/layout/PageHero'
@@ -15,47 +14,23 @@ import StaggerItem from '@/components/motion/StaggerItem'
 import BusinessUnitGrid from '@/components/home/BusinessUnitGrid'
 import CtaBand from '@/components/home/CtaBand'
 import NotFound from '@/pages/NotFound'
-import { businessUnits, getBusinessUnit } from '@/data/businessUnits'
-import { fetchUnitBySlug } from '@/services/api'
+import { useSiteContent } from '@/context/SiteContentContext'
 
 /**
- * The single template behind all 15 division pages (PRD B5).
- *
- * The legacy site had one ~340-line HTML file per division, each duplicating the
- * whole header/nav/footer. Adding a division here is adding an object to
- * data/businessUnits.js — this component and the /group/:slug route already
- * handle the rest.
+ * The single template behind every division page. Divisions are managed in
+ * Admin → Divisions Manager; adding one there adds its page, menu entries and
+ * grid card automatically.
  */
 export default function BusinessUnitPage() {
   const { slug } = useParams()
-  const staticUnit = getBusinessUnit(slug)
-  const [unit, setUnit] = useState(staticUnit)
-
-  useEffect(() => {
-    let isMounted = true
-    const fallback = getBusinessUnit(slug)
-    setUnit(fallback)
-
-    fetchUnitBySlug(slug)
-      .then((data) => {
-        if (isMounted && data) {
-          setUnit((prev) => ({ ...prev, ...data }))
-        }
-      })
-      .catch(() => {
-        // preserve fallback static data if API offline
-      })
-
-    return () => {
-      isMounted = false
-    }
-  }, [slug])
+  const { units, getUnit } = useSiteContent()
+  const unit = getUnit(slug)
 
   // Unknown slug → the 404 page, rendered in place so the URL is preserved.
   if (!unit) return <NotFound />
 
   const isPending = unit.contentStatus === 'placeholder'
-  const related = businessUnits
+  const related = units
     .filter((other) => other.slug !== unit.slug)
     .filter((other) => (unit.cluster ? other.cluster === unit.cluster : !other.cluster))
     .slice(0, 3)
@@ -115,19 +90,19 @@ export default function BusinessUnitPage() {
                 </Reveal>
               ) : null}
 
-              {unit.sections?.map((section) => (
-                <div key={section.title} className="mt-16">
+              {unit.sections?.map((section, sectionIndex) => (
+                <div key={`${sectionIndex}-${section.title}`} className="mt-16">
                   <SectionHeading title={section.title} />
 
-                  {section.body ? (
+                  {section.body?.length ? (
                     <Prose paragraphs={section.body} className="mt-6" />
                   ) : null}
 
-                  {section.items ? (
+                  {section.items?.length ? (
                     <StaggerGroup className="mt-8 flex flex-col gap-4" stagger={0.07}>
-                      {section.items.map((item) => (
+                      {section.items.map((item, itemIndex) => (
                         <StaggerItem
-                          key={item.title}
+                          key={`${itemIndex}-${item.title}`}
                           className="rounded-2xl border border-ink-200 bg-white p-6 shadow-card transition-shadow duration-300 hover:shadow-card-hover"
                         >
                           <h3 className="font-display text-lg font-semibold text-ink-900">
@@ -136,7 +111,7 @@ export default function BusinessUnitPage() {
                           <p className="mt-2.5 leading-relaxed text-ink-600">
                             {item.body}
                           </p>
-                          {item.cta ? (
+                          {item.cta?.label && item.cta?.to ? (
                             <Link
                               to={item.cta.to}
                               className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 transition-colors hover:text-brand-800"
@@ -152,7 +127,7 @@ export default function BusinessUnitPage() {
                 </div>
               ))}
 
-              {unit.subPage ? (
+              {unit.subPage?.label && unit.subPage?.to ? (
                 <Reveal className="mt-14">
                   <Link
                     to={unit.subPage.to}

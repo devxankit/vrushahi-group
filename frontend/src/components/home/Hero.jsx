@@ -5,8 +5,7 @@ import Button from '@/components/ui/Button'
 import Icon from '@/components/ui/Icon'
 import PlaceholderImage from '@/components/ui/PlaceholderImage'
 import { EASE_OUT, heroLine, staggerContainer } from '@/components/motion/variants'
-import { businessUnits } from '@/data/businessUnits'
-import { siteConfig } from '@/config/site'
+import { useSiteContent } from '@/context/SiteContentContext'
 
 /**
  * Homepage hero — the full replacement for the legacy hero (PRD A4.1 / A9.8).
@@ -24,6 +23,8 @@ import { siteConfig } from '@/config/site'
 export default function Hero() {
   const sectionRef = useRef(null)
   const prefersReducedMotion = useReducedMotion()
+  const { home, t } = useSiteContent()
+  const hero = home.hero || {}
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -35,7 +36,7 @@ export default function Hero() {
   const contentY = useTransform(scrollYProgress, [0, 1], ['0%', '-12%'])
   const contentOpacity = useTransform(scrollYProgress, [0, 0.75], [1, 0])
 
-  const headlineLines = ['Technology with', 'a human touch']
+  const headlineLines = (hero.headlineLines || []).filter(Boolean)
 
   return (
     <section
@@ -43,17 +44,17 @@ export default function Hero() {
       aria-labelledby="hero-heading"
       className="relative flex min-h-[min(88vh,46rem)] items-center overflow-hidden bg-ink-950"
     >
-      {/* Placeholder hero image — swap via siteConfig/data when artwork arrives. */}
+      {/* Hero image — managed in Admin → Site Content → Home Page. */}
       <motion.div
         aria-hidden="true"
         style={prefersReducedMotion ? undefined : { y: imageY }}
         className="absolute inset-0 -bottom-24"
       >
         <PlaceholderImage
-          alt="Establishing shot of Vrushahi Group corporate headquarters and modern operations"
-          label="Vrushahi Group"
-          src="/images/hero-vrushahi.png"
-          status="final"
+          alt={hero.imageAlt || ''}
+          label={hero.eyebrow}
+          src={hero.image || null}
+          status={hero.image ? 'final' : 'placeholder'}
           tone="dark"
           aspect="h-full"
           kenBurns
@@ -89,7 +90,7 @@ export default function Hero() {
               className="mb-6 inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-medium tracking-[0.14em] text-white/75 uppercase backdrop-blur-sm"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />
-              Welcome to Vrushahi Group
+              {hero.eyebrow}
             </motion.p>
 
             <h1
@@ -97,7 +98,7 @@ export default function Hero() {
               className="text-display-md text-white sm:text-display-lg lg:text-display-xl"
             >
               {headlineLines.map((line, index) => (
-                <span key={line} className="block overflow-hidden pb-[0.08em]">
+                <span key={`${index}-${line}`} className="block overflow-hidden pb-[0.08em]">
                   <motion.span
                     variants={heroLine}
                     className={
@@ -123,7 +124,7 @@ export default function Hero() {
               }}
               className="mt-7 max-w-2xl text-base leading-relaxed text-white/70 sm:text-lg"
             >
-              {siteConfig.description}
+              {t(hero.description)}
             </motion.p>
 
             <motion.div
@@ -137,12 +138,16 @@ export default function Hero() {
               }}
               className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center"
             >
-              <Button to="/group" size="lg" icon="arrowRight">
-                Explore our {businessUnits.length} divisions
-              </Button>
-              <Button to="/contact" size="lg" variant="onDark" icon={null}>
-                Get in touch
-              </Button>
+              {hero.primaryCta?.label ? (
+                <Button to={hero.primaryCta.to} size="lg" icon="arrowRight">
+                  {t(hero.primaryCta.label)}
+                </Button>
+              ) : null}
+              {hero.secondaryCta?.label ? (
+                <Button to={hero.secondaryCta.to} size="lg" variant="onDark" icon={null}>
+                  {t(hero.secondaryCta.label)}
+                </Button>
+              ) : null}
             </motion.div>
           </motion.div>
         </motion.div>

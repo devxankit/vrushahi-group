@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import Badge from '@/components/ui/Badge'
 import Icon from '@/components/ui/Icon'
 import PlaceholderImage from '@/components/ui/PlaceholderImage'
-import { unitPath } from '@/data/businessUnits'
+import { unitPath } from '@/lib/content'
 
 /**
  * One division tile.

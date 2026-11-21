@@ -1,15 +1,15 @@
 import Container from '@/components/ui/Container'
 import Button from '@/components/ui/Button'
 import Reveal from '@/components/motion/Reveal'
+import { useSiteContent } from '@/context/SiteContentContext'
 
 /**
- * Closing call-to-action strip, shared by the home page and the division pages.
+ * Closing call-to-action strip, shared by most pages. Text and buttons are
+ * managed in Admin → Site Content → Call-to-Action Band.
  */
-export default function CtaBand({
-  eyebrow = 'Get in touch',
-  title = 'Let’s talk about working together',
-  description = 'Whether you are a partner, a client or looking to join the team, we would like to hear from you.',
-}) {
+export default function CtaBand() {
+  const { cta } = useSiteContent()
+  const { eyebrow, title, description, primary, secondary } = cta
   return (
     <section className="bg-white py-20 sm:py-24">
       <Container width="wide">
@@ -38,12 +38,16 @@ export default function CtaBand({
             </div>
 
             <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
-              <Button to="/contact" size="lg" icon="arrowRight">
-                Contact us
-              </Button>
-              <Button to="/career" size="lg" variant="onDark">
-                View careers
-              </Button>
+              {primary?.label ? (
+                <Button to={primary.to} size="lg" icon="arrowRight">
+                  {primary.label}
+                </Button>
+              ) : null}
+              {secondary?.label ? (
+                <Button to={secondary.to} size="lg" variant="onDark">
+                  {secondary.label}
+                </Button>
+              ) : null}
             </div>
           </div>
         </Reveal>

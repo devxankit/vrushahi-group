@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
-import { siteConfig } from '@/config/site'
+import { useSiteContent } from '@/context/SiteContentContext'
 
 /**
  * Per-page document metadata.
@@ -21,11 +21,16 @@ import { siteConfig } from '@/config/site'
  */
 export default function Seo({ title, description, noIndex = false }) {
   const { pathname } = useLocation()
+  const { site } = useSiteContent()
+  const siteName = site.name || ''
+  const siteDescription = site.description || ''
+  const siteUrl = (site.url || window.location.origin).replace(/\/$/, '')
+  const favicon = site.logo?.favicon
 
   useEffect(() => {
-    const fullTitle = title ? `${title} — ${siteConfig.name}` : siteConfig.name
-    const desc = description || siteConfig.description
-    const url = `${siteConfig.url}${pathname}`
+    const fullTitle = title ? `${title} — ${siteName}` : siteName
+    const desc = description || siteDescription
+    const url = `${siteUrl}${pathname}`
 
     document.title = fullTitle
 
@@ -34,14 +39,15 @@ export default function Seo({ title, description, noIndex = false }) {
     upsertMeta({ property: 'og:description' }, desc)
     upsertMeta({ property: 'og:url' }, url)
     upsertMeta({ property: 'og:type' }, 'website')
-    upsertMeta({ property: 'og:site_name' }, siteConfig.name)
+    upsertMeta({ property: 'og:site_name' }, siteName)
     upsertMeta({ name: 'twitter:card' }, 'summary_large_image')
     upsertMeta({ name: 'twitter:title' }, fullTitle)
     upsertMeta({ name: 'twitter:description' }, desc)
     upsertMeta({ name: 'robots' }, noIndex ? 'noindex, nofollow' : 'index, follow')
 
     upsertLink('canonical', url)
-  }, [title, description, noIndex, pathname])
+    if (favicon) upsertLink('icon', favicon)
+  }, [title, description, noIndex, pathname, siteName, siteDescription, siteUrl, favicon])
 
   return null
 }

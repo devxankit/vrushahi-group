@@ -1,25 +1,25 @@
 import { Link } from 'react-router-dom'
-import { siteConfig } from '@/config/site'
+import { useSiteContent } from '@/context/SiteContentContext'
 import { cn } from '@/lib/cn'
-import logoMark from '@/assets/logo-mark.png'
-import logoTransparent from '@/assets/logo-transparent.png'
 
 /**
  * Vrushahi Group Brand Logo component using the official logo artwork.
  */
 export default function Logo({ tone = 'dark', variant = 'mark', className }) {
+  const { site } = useSiteContent()
+  const logo = site.logo || {}
   const onDark = tone === 'light'
 
   if (variant === 'full') {
     return (
       <Link
         to="/"
-        aria-label={`${siteConfig.name} — home.`}
+        aria-label={`${site.name} — home.`}
         className={cn('group flex items-center', className)}
       >
         <img
-          src={logoTransparent}
-          alt={siteConfig.name}
+          src={logo.full}
+          alt={site.name}
           className="h-12 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
         />
       </Link>
@@ -29,12 +29,12 @@ export default function Logo({ tone = 'dark', variant = 'mark', className }) {
   return (
     <Link
       to="/"
-      aria-label={`${siteConfig.name} — home.`}
+      aria-label={`${site.name} — home.`}
       className={cn('group flex items-center gap-3', className)}
     >
       <img
-        src={logoMark}
-        alt="Vrushahi Group Logo"
+        src={logo.mark}
+        alt={`${site.name} logo`}
         className="h-10 w-10 shrink-0 object-contain transition-transform duration-300 group-hover:scale-105"
       />
 
@@ -45,7 +45,7 @@ export default function Logo({ tone = 'dark', variant = 'mark', className }) {
             onDark ? 'text-white' : 'text-ink-900'
           )}
         >
-          VRUSHAHI
+          {logo.textPrimary}
         </span>
         <span
           className={cn(
@@ -53,7 +53,7 @@ export default function Logo({ tone = 'dark', variant = 'mark', className }) {
             onDark ? 'text-white/55' : 'text-ink-400'
           )}
         >
-          GROUP
+          {logo.textSecondary}
         </span>
       </span>
     </Link>

@@ -1,127 +1,81 @@
-import { useState, useEffect } from 'react'
-import { fetchSetting, updateSettingAdmin } from '@/services/api'
+import { useEffect, useMemo, useState } from 'react'
+import { fetchAllSettingsAdmin, fetchUnits, updateSettingAdmin } from '@/services/api'
 import Icon from '@/components/ui/Icon'
 import PageLoader from '@/components/ui/PageLoader'
+import { FieldGrid } from '@/components/admin/ContentFields'
+import { contentSections } from './contentSchemas'
 
+/**
+ * Admin → Site Content. One tab per content section of the public website;
+ * every tab edits one SiteSetting document in MongoDB. Divisions themselves are
+ * edited in Divisions Manager.
+ */
 export default function AdminSiteSettings() {
-  const [activeTab, setActiveTab] = useState('privacyPolicy')
+  const [settings, setSettings] = useState({})
+  const [units, setUnits] = useState([])
+  const [activeKey, setActiveKey] = useState(contentSections[0].key)
+  const [draft, setDraft] = useState({})
+  const [loadVersion, setLoadVersion] = useState(0)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState({ type: '', text: '' })
 
-  const [privacy, setPrivacy] = useState({ title: 'Privacy Policy', lastUpdated: 'August 2026', contentText: '' })
-  const [terms, setTerms] = useState({ title: 'Terms & Conditions', lastUpdated: 'August 2026', contentText: '' })
-  const [contact, setContact] = useState({
-    city: 'Sangli',
-    state: 'Maharashtra',
-    addressLines: '',
-    phone: '+91 9970907005',
-    email: 'info@vrushahi.com',
-  })
+  const section = contentSections.find((s) => s.key === activeKey)
+  const saved = useMemo(() => settings[activeKey] || {}, [settings, activeKey])
+  const isDirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(saved), [draft, saved])
 
   useEffect(() => {
-    async function loadSettings() {
+    async function load() {
       try {
         setLoading(true)
-        const privacyData = await fetchSetting('privacyPolicy')
-        if (privacyData) {
-          setPrivacy({
-            title: privacyData.title || 'Privacy Policy',
-            lastUpdated: privacyData.lastUpdated || 'August 2026',
-            contentText: Array.isArray(privacyData.content) ? privacyData.content.join('\n\n') : '',
-          })
-        }
-
-        const termsData = await fetchSetting('termsAndConditions')
-        if (termsData) {
-          setTerms({
-            title: termsData.title || 'Terms & Conditions',
-            lastUpdated: termsData.lastUpdated || 'August 2026',
-            contentText: Array.isArray(termsData.content) ? termsData.content.join('\n\n') : '',
-          })
-        }
-
-        const siteConfigData = await fetchSetting('siteConfig')
-        if (siteConfigData && siteConfigData.contact) {
-          const c = siteConfigData.contact
-          setContact({
-            city: c.address?.city || 'Sangli',
-            state: c.address?.state || 'Maharashtra',
-            addressLines: Array.isArray(c.address?.lines) ? c.address.lines.join('\n') : '',
-            phone: c.phone || '',
-            email: c.email || '',
-          })
-        }
+        const [allSettings, allUnits] = await Promise.all([fetchAllSettingsAdmin(), fetchUnits()])
+        setSettings(allSettings)
+        setUnits(allUnits)
+        setDraft(allSettings[contentSections[0].key] || {})
       } catch (err) {
-        console.error('Settings load warning:', err.message)
+        setMessage({ type: 'error', text: err.message || 'Failed to load site content.' })
       } finally {
         setLoading(false)
       }
     }
-
-    loadSettings()
+    load()
   }, [])
 
-  const handleSavePrivacy = async (e) => {
-    e.preventDefault()
-    try {
-      setSaving(true)
-      const paragraphs = privacy.contentText.split('\n\n').map((p) => p.trim()).filter(Boolean)
-      await updateSettingAdmin('privacyPolicy', {
-        title: privacy.title,
-        lastUpdated: privacy.lastUpdated,
-        content: paragraphs,
-      })
-      setMessage({ type: 'success', text: 'Privacy Policy updated successfully in MongoDB Atlas!' })
-    } catch (err) {
-      setMessage({ type: 'error', text: err.message || 'Failed to update Privacy Policy' })
-    } finally {
-      setSaving(false)
+  // Warn before leaving the page with unsaved edits.
+  useEffect(() => {
+    if (!isDirty) return undefined
+    const onBeforeUnload = (event) => {
+      event.preventDefault()
+      event.returnValue = ''
     }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  }, [isDirty])
+
+  const switchTab = (key) => {
+    if (key === activeKey) return
+    if (isDirty && !window.confirm('You have unsaved changes on this tab. Discard them?')) return
+    setActiveKey(key)
+    setDraft(settings[key] || {})
+    setLoadVersion((v) => v + 1)
+    setMessage({ type: '', text: '' })
   }
 
-  const handleSaveTerms = async (e) => {
-    e.preventDefault()
-    try {
-      setSaving(true)
-      const paragraphs = terms.contentText.split('\n\n').map((p) => p.trim()).filter(Boolean)
-      await updateSettingAdmin('termsAndConditions', {
-        title: terms.title,
-        lastUpdated: terms.lastUpdated,
-        content: paragraphs,
-      })
-      setMessage({ type: 'success', text: 'Terms & Conditions updated successfully in MongoDB Atlas!' })
-    } catch (err) {
-      setMessage({ type: 'error', text: err.message || 'Failed to update Terms & Conditions' })
-    } finally {
-      setSaving(false)
-    }
+  const handleDiscard = () => {
+    setDraft(saved)
+    setLoadVersion((v) => v + 1)
   }
 
-  const handleSaveContact = async (e) => {
-    e.preventDefault()
+  const handleSave = async (event) => {
+    event.preventDefault()
     try {
       setSaving(true)
-      const lines = contact.addressLines.split('\n').map((l) => l.trim()).filter(Boolean)
-      const siteConfigData = {
-        siteName: 'Vrushahi Group',
-        tagline: 'Technology with a Human Touch',
-        contact: {
-          address: {
-            city: contact.city,
-            state: contact.state,
-            lines,
-          },
-          phone: contact.phone,
-          phoneHref: `tel:${contact.phone.replace(/[^0-9+]/g, '')}`,
-          email: contact.email,
-          emailHref: `mailto:${contact.email}`,
-        },
-      }
-      await updateSettingAdmin('siteConfig', siteConfigData)
-      setMessage({ type: 'success', text: 'Contact Information updated successfully!' })
+      const data = await updateSettingAdmin(activeKey, draft)
+      setSettings((prev) => ({ ...prev, [activeKey]: data }))
+      setDraft(data)
+      setMessage({ type: 'success', text: `${section.label} saved. Changes are live on the website.` })
     } catch (err) {
-      setMessage({ type: 'error', text: err.message || 'Failed to update Contact Info' })
+      setMessage({ type: 'error', text: err.message || 'Failed to save.' })
     } finally {
       setSaving(false)
     }
@@ -131,11 +85,11 @@ export default function AdminSiteSettings() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div>
-        <h1 className="font-display text-2xl font-bold text-white">Site Content & Policy Manager</h1>
+        <h1 className="font-display text-2xl font-bold text-white">Site Content</h1>
         <p className="text-xs text-ink-400">
-          Dynamically manage Privacy Policy, Terms & Conditions, and Contact details.
+          Edit all text, images, links and contact details shown on the public website. Divisions are
+          managed in Divisions Manager.
         </p>
       </div>
 
@@ -154,214 +108,81 @@ export default function AdminSiteSettings() {
         </div>
       )}
 
-      {/* Tabs */}
-      <div className="flex border-b border-white/10">
-        {[
-          { id: 'privacyPolicy', label: 'Privacy Policy' },
-          { id: 'terms', label: 'Terms & Conditions' },
-          { id: 'contactInfo', label: 'Contact Details' },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => {
-              setActiveTab(tab.id)
-              setMessage({ type: '', text: '' })
-            }}
-            className={`border-b-2 px-5 py-3 text-xs font-semibold transition-all ${
-              activeTab === tab.id
-                ? 'border-brand-500 text-brand-400'
-                : 'border-transparent text-ink-400 hover:text-white'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+      <div className="grid gap-6 lg:grid-cols-[14rem_1fr]">
+        {/* Section list */}
+        <nav className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible lg:pb-0">
+          {contentSections.map((s) => (
+            <button
+              key={s.key}
+              type="button"
+              onClick={() => switchTab(s.key)}
+              className={`shrink-0 rounded-xl px-3.5 py-2.5 text-left text-xs font-semibold transition-all ${
+                s.key === activeKey
+                  ? 'border border-brand-500/30 bg-brand-600/20 text-white'
+                  : 'border border-transparent text-ink-300 hover:bg-white/5 hover:text-white'
+              }`}
+            >
+              {s.label}
+            </button>
+          ))}
+        </nav>
+
+        {/* Editor */}
+        <form onSubmit={handleSave} className="min-w-0 space-y-5">
+          <div className="rounded-3xl border border-white/10 bg-ink-900/80 p-6">
+            <div className="mb-6 flex flex-wrap items-start justify-between gap-3 border-b border-white/10 pb-4">
+              <div>
+                <h2 className="font-display text-base font-bold text-white">{section.label}</h2>
+                <p className="mt-1 text-xs text-ink-400">{section.description}</p>
+              </div>
+              {section.preview ? (
+                <a
+                  href={section.preview}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-[11px] font-semibold text-white/80 hover:bg-white/10"
+                >
+                  <Icon name="externalLink" size={13} />
+                  View on site
+                </a>
+              ) : null}
+            </div>
+
+            <FieldGrid
+              key={`${activeKey}-${loadVersion}`}
+              fields={section.fields}
+              value={draft}
+              onChange={setDraft}
+              ctx={{ units }}
+              idPrefix={activeKey}
+            />
+          </div>
+
+          <div className="sticky bottom-4 z-20 flex items-center justify-between gap-3 rounded-2xl border border-white/15 bg-ink-900/90 p-4 shadow-2xl backdrop-blur-md">
+            <span className="text-xs text-ink-400">
+              {isDirty ? 'You have unsaved changes.' : 'All changes saved.'}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleDiscard}
+                disabled={!isDirty || saving}
+                className="rounded-xl px-4 py-2.5 text-xs font-semibold text-ink-300 hover:text-white disabled:opacity-40"
+              >
+                Discard
+              </button>
+              <button
+                type="submit"
+                disabled={!isDirty || saving}
+                className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-6 py-2.5 text-xs font-semibold text-white hover:bg-brand-500 disabled:opacity-50"
+              >
+                <Icon name="check" size={15} />
+                {saving ? 'Saving…' : `Save ${section.label}`}
+              </button>
+            </div>
+          </div>
+        </form>
       </div>
-
-      {/* Tab 1: Privacy Policy */}
-      {activeTab === 'privacyPolicy' && (
-        <form onSubmit={handleSavePrivacy} className="rounded-3xl border border-white/10 bg-ink-900/80 p-6 space-y-5">
-          <h2 className="font-display text-base font-bold text-white border-b border-white/10 pb-3">
-            Privacy Policy Content
-          </h2>
-
-          <div className="grid gap-5 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-semibold text-ink-300 uppercase mb-1.5">
-                Policy Document Title
-              </label>
-              <input
-                type="text"
-                value={privacy.title}
-                onChange={(e) => setPrivacy({ ...privacy, title: e.target.value })}
-                className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs text-white focus:border-brand-500 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-ink-300 uppercase mb-1.5">
-                Last Updated Label
-              </label>
-              <input
-                type="text"
-                value={privacy.lastUpdated}
-                onChange={(e) => setPrivacy({ ...privacy, lastUpdated: e.target.value })}
-                className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs text-white focus:border-brand-500 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-ink-300 uppercase mb-1.5">
-              Policy Body Text (Separate paragraphs with double newlines)
-            </label>
-            <textarea
-              rows={12}
-              value={privacy.contentText}
-              onChange={(e) => setPrivacy({ ...privacy, contentText: e.target.value })}
-              className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-xs leading-relaxed text-white font-mono focus:border-brand-500 focus:outline-none"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={saving}
-            className="rounded-xl bg-brand-600 px-6 py-2.5 text-xs font-semibold text-white hover:bg-brand-500 disabled:opacity-50"
-          >
-            {saving ? 'Saving...' : 'Save Privacy Policy'}
-          </button>
-        </form>
-      )}
-
-      {/* Tab 2: Terms & Conditions */}
-      {activeTab === 'terms' && (
-        <form onSubmit={handleSaveTerms} className="rounded-3xl border border-white/10 bg-ink-900/80 p-6 space-y-5">
-          <h2 className="font-display text-base font-bold text-white border-b border-white/10 pb-3">
-            Terms & Conditions Content
-          </h2>
-
-          <div className="grid gap-5 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-semibold text-ink-300 uppercase mb-1.5">
-                Document Title
-              </label>
-              <input
-                type="text"
-                value={terms.title}
-                onChange={(e) => setTerms({ ...terms, title: e.target.value })}
-                className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs text-white focus:border-brand-500 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-ink-300 uppercase mb-1.5">
-                Last Updated Label
-              </label>
-              <input
-                type="text"
-                value={terms.lastUpdated}
-                onChange={(e) => setTerms({ ...terms, lastUpdated: e.target.value })}
-                className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs text-white focus:border-brand-500 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-ink-300 uppercase mb-1.5">
-              Terms Text Content (Separate paragraphs with double newlines)
-            </label>
-            <textarea
-              rows={12}
-              value={terms.contentText}
-              onChange={(e) => setTerms({ ...terms, contentText: e.target.value })}
-              className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-xs leading-relaxed text-white font-mono focus:border-brand-500 focus:outline-none"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={saving}
-            className="rounded-xl bg-brand-600 px-6 py-2.5 text-xs font-semibold text-white hover:bg-brand-500 disabled:opacity-50"
-          >
-            {saving ? 'Saving...' : 'Save Terms & Conditions'}
-          </button>
-        </form>
-      )}
-
-      {/* Tab 3: Contact Details */}
-      {activeTab === 'contactInfo' && (
-        <form onSubmit={handleSaveContact} className="rounded-3xl border border-white/10 bg-ink-900/80 p-6 space-y-5">
-          <h2 className="font-display text-base font-bold text-white border-b border-white/10 pb-3">
-            Company Contact Information
-          </h2>
-
-          <div className="grid gap-5 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-semibold text-ink-300 uppercase mb-1.5">
-                Contact Phone
-              </label>
-              <input
-                type="text"
-                value={contact.phone}
-                onChange={(e) => setContact({ ...contact, phone: e.target.value })}
-                className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs text-white focus:border-brand-500 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-ink-300 uppercase mb-1.5">
-                Contact Email
-              </label>
-              <input
-                type="email"
-                value={contact.email}
-                onChange={(e) => setContact({ ...contact, email: e.target.value })}
-                className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs text-white focus:border-brand-500 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-ink-300 uppercase mb-1.5">
-                City
-              </label>
-              <input
-                type="text"
-                value={contact.city}
-                onChange={(e) => setContact({ ...contact, city: e.target.value })}
-                className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs text-white focus:border-brand-500 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-ink-300 uppercase mb-1.5">
-                State
-              </label>
-              <input
-                type="text"
-                value={contact.state}
-                onChange={(e) => setContact({ ...contact, state: e.target.value })}
-                className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs text-white focus:border-brand-500 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-ink-300 uppercase mb-1.5">
-              Head Office Address Lines (One per line)
-            </label>
-            <textarea
-              rows={4}
-              value={contact.addressLines}
-              onChange={(e) => setContact({ ...contact, addressLines: e.target.value })}
-              className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-xs leading-relaxed text-white font-mono focus:border-brand-500 focus:outline-none"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={saving}
-            className="rounded-xl bg-brand-600 px-6 py-2.5 text-xs font-semibold text-white hover:bg-brand-500 disabled:opacity-50"
-          >
-            {saving ? 'Saving...' : 'Save Contact Details'}
-          </button>
-        </form>
-      )}
     </div>
   )
 }

@@ -1,53 +1,59 @@
 import Seo from '@/components/seo/Seo'
 import PageHero from '@/components/layout/PageHero'
 import Container from '@/components/ui/Container'
+import Badge from '@/components/ui/Badge'
+import ContentPendingNotice from '@/components/ui/ContentPendingNotice'
 import Reveal from '@/components/motion/Reveal'
 import StaggerGroup from '@/components/motion/StaggerGroup'
 import StaggerItem from '@/components/motion/StaggerItem'
 import CtaBand from '@/components/home/CtaBand'
-import { corporateStrategies } from '@/data/aboutContent'
+import { useSiteContent } from '@/context/SiteContentContext'
+import { aboutBreadcrumbs, heroImage } from './aboutShared'
 
-/** Copy is PRD A4.5, reproduced verbatim. */
+/** Content managed in Admin → Site Content → About Pages. */
 export default function CorporateStrategies() {
+  const { about } = useSiteContent()
+  const page = about.corporateStrategies || {}
+  const strategies = page.strategies || []
+  const isPending = page.contentStatus === 'placeholder'
+
   return (
     <>
-      <Seo title={corporateStrategies.title} description={corporateStrategies.summary} />
+      <Seo title={page.title} description={page.summary} />
 
       <PageHero
-        eyebrow={corporateStrategies.eyebrow}
-        title={corporateStrategies.title}
-        breadcrumbs={[
-          { label: 'Home', to: '/' },
-          { label: 'About', to: '/about' },
-          { label: corporateStrategies.navLabel },
-        ]}
-        image={{
-          alt: 'Corporate Board Directors reviewing Vrushahi Group strategic goals',
-          label: corporateStrategies.title,
-          src: 'https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&w=1200&q=80',
-          status: 'final',
-        }}
+        eyebrow={page.eyebrow}
+        title={page.title}
+        breadcrumbs={aboutBreadcrumbs(about, page)}
+        badge={isPending ? <Badge variant="pending">Content pending</Badge> : null}
+        image={heroImage(page)}
       />
 
       <section className="py-20 sm:py-24">
         <Container width="prose">
-          <Reveal as="p" className="text-lg leading-relaxed text-ink-600 sm:text-xl">
-            {corporateStrategies.intro}
-          </Reveal>
+          {isPending ? <ContentPendingNotice className="mb-10" /> : null}
 
-          <Reveal
-            as="h2"
-            delay={0.08}
-            className="mt-14 font-display text-xs font-semibold tracking-[0.2em] text-brand-700 uppercase"
-          >
-            {corporateStrategies.listIntro}
-          </Reveal>
+          {page.intro ? (
+            <Reveal as="p" className="text-lg leading-relaxed text-ink-600 sm:text-xl">
+              {page.intro}
+            </Reveal>
+          ) : null}
+
+          {page.listIntro ? (
+            <Reveal
+              as="h2"
+              delay={0.08}
+              className="mt-14 font-display text-xs font-semibold tracking-[0.2em] text-brand-700 uppercase"
+            >
+              {page.listIntro}
+            </Reveal>
+          ) : null}
 
           <StaggerGroup as="ol" className="mt-7 flex flex-col gap-4" stagger={0.07}>
-            {corporateStrategies.strategies.map((strategy, index) => (
+            {strategies.map((strategy, index) => (
               <StaggerItem
                 as="li"
-                key={strategy.slice(0, 40)}
+                key={`${index}-${strategy.slice(0, 40)}`}
                 className="flex gap-5 rounded-2xl border border-ink-200 bg-white p-6 shadow-card transition-shadow duration-300 hover:shadow-card-hover"
               >
                 <span

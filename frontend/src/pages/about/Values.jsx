@@ -1,39 +1,41 @@
 import Seo from '@/components/seo/Seo'
 import PageHero from '@/components/layout/PageHero'
 import Container from '@/components/ui/Container'
+import Badge from '@/components/ui/Badge'
+import ContentPendingNotice from '@/components/ui/ContentPendingNotice'
 import StaggerGroup from '@/components/motion/StaggerGroup'
 import StaggerItem from '@/components/motion/StaggerItem'
 import CtaBand from '@/components/home/CtaBand'
-import { values } from '@/data/aboutContent'
+import { useSiteContent } from '@/context/SiteContentContext'
+import { aboutBreadcrumbs, heroImage } from './aboutShared'
 
-/** Copy is PRD A4.4, reproduced verbatim. */
+/** Content managed in Admin → Site Content → About Pages. */
 export default function Values() {
+  const { about } = useSiteContent()
+  const page = about.values || {}
+  const pillars = page.pillars || []
+  const isPending = page.contentStatus === 'placeholder'
+
   return (
     <>
-      <Seo title={values.title} description={values.summary} />
+      <Seo title={page.title} description={page.summary} />
 
       <PageHero
-        eyebrow={values.eyebrow}
-        title={values.title}
-        description={values.summary}
-        breadcrumbs={[
-          { label: 'Home', to: '/' },
-          { label: 'About', to: '/about' },
-          { label: values.navLabel },
-        ]}
-        image={{
-          alt: 'Vrushahi Group core values and team partnership',
-          label: values.title,
-          src: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=80',
-          status: 'final',
-        }}
+        eyebrow={page.eyebrow}
+        title={page.title}
+        description={page.summary}
+        breadcrumbs={aboutBreadcrumbs(about, page)}
+        badge={isPending ? <Badge variant="pending">Content pending</Badge> : null}
+        image={heroImage(page)}
       />
 
       <section className="py-20 sm:py-24">
         <Container width="wide">
+          {isPending ? <ContentPendingNotice className="mb-10" /> : null}
+
           <StaggerGroup className="grid gap-6 items-stretch lg:grid-cols-3" stagger={0.1}>
-            {values.pillars.map((pillar, index) => (
-              <StaggerItem key={pillar.id} variant="rise" className="h-full">
+            {pillars.map((pillar, index) => (
+              <StaggerItem key={`${index}-${pillar.title}`} variant="rise" className="h-full">
                 <article className="flex h-full flex-col gap-4 rounded-3xl border border-ink-200 bg-white p-8 shadow-card transition-shadow duration-300 hover:shadow-card-hover">
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-amber-brand-500 font-display text-sm font-bold text-white">
                     {index + 1}

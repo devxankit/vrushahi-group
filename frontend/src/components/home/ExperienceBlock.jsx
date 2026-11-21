@@ -2,13 +2,16 @@ import Container from '@/components/ui/Container'
 import Reveal from '@/components/motion/Reveal'
 import PlaceholderImage from '@/components/ui/PlaceholderImage'
 import Button from '@/components/ui/Button'
-import { ourExperience } from '@/data/aboutContent'
+import { useSiteContent } from '@/context/SiteContentContext'
 
 /**
  * "Our Experience" — the one piece of genuinely authored copy on the legacy
  * homepage (PRD A4.1). Reproduced verbatim; only the presentation is new.
  */
 export default function ExperienceBlock() {
+  const { home } = useSiteContent()
+  const ourExperience = home.experience || {}
+
   return (
     <section className="border-y border-ink-200 bg-ink-50 py-20 sm:py-28">
       <Container width="wide">
@@ -27,23 +30,25 @@ export default function ExperienceBlock() {
               {ourExperience.body}
             </p>
 
-            <Button
-              to="/about/company-profile"
-              variant="outline"
-              icon="arrowRight"
-              className="mt-8"
-            >
-              About the group
-            </Button>
+            {ourExperience.buttonLabel ? (
+              <Button
+                to={ourExperience.buttonLink}
+                variant="outline"
+                icon="arrowRight"
+                className="mt-8"
+              >
+                {ourExperience.buttonLabel}
+              </Button>
+            ) : null}
           </Reveal>
 
           <Reveal variant="right" delay={0.1}>
             <div className="overflow-hidden rounded-4xl shadow-card">
               <PlaceholderImage
-                alt="Vrushahi team members in training or at work across the group's divisions"
-                label="Our people"
-                src="/images/experience-people.png"
-                status="final"
+                alt={ourExperience.imageAlt || ''}
+                label={ourExperience.eyebrow}
+                src={ourExperience.image || null}
+                status={ourExperience.image ? 'final' : 'placeholder'}
                 aspect="aspect-[4/3]"
               />
             </div>

@@ -3,27 +3,22 @@ import Container from '@/components/ui/Container'
 import Icon from '@/components/ui/Icon'
 import StaggerGroup from '@/components/motion/StaggerGroup'
 import StaggerItem from '@/components/motion/StaggerItem'
-import { getBusinessUnit, unitPath } from '@/data/businessUnits'
+import { useSiteContent } from '@/context/SiteContentContext'
+import { unitPath } from '@/lib/content'
 
 /**
- * Three feature teasers under the hero.
- *
- * The homepage feature trio — Events, Import-Export and VRU Market
- * — pulls the real one-line summary straight off its division in the data
- * model, so the block carries genuine copy and updates itself if a summary
- * changes.
+ * Feature teasers under the hero. Which divisions appear (and their icons) is
+ * chosen in Admin → Site Content → Home Page; each card pulls the division's
+ * live summary from the database.
  */
-const FEATURED = [
-  { slug: 'grhapoch', icon: 'shoppingBag' },
-  { slug: 'now-cars-booking', icon: 'arrowUpRight' },
-  { slug: 'nowstay', icon: 'building' },
-]
-
 export default function ValueProps() {
-  const featured = FEATURED.map((entry) => ({
-    ...entry,
-    unit: getBusinessUnit(entry.slug),
-  })).filter((entry) => entry.unit)
+  const { home, getUnit } = useSiteContent()
+  const featuredConfig = home.featured || {}
+  const featured = (featuredConfig.items || [])
+    .map((entry) => ({ ...entry, unit: getUnit(entry.slug) }))
+    .filter((entry) => entry.unit)
+
+  if (!featured.length) return null
 
   return (
     <section className="relative z-10 -mt-16 pb-20 sm:-mt-20 sm:pb-24">
@@ -48,7 +43,7 @@ export default function ValueProps() {
                 </p>
 
                 <span className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700">
-                  Learn more
+                  {featuredConfig.linkLabel}
                   <Icon
                     name="arrowRight"
                     size={16}
