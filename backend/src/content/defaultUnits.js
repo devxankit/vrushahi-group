@@ -227,6 +227,72 @@ export const defaultBusinessUnits = [
     order: 9,
   },
   {
+    slug: 'vrushahi-impex',
+    name: 'Vrushahi Impex',
+    shortLabel: 'Vrushahi Impex',
+    cluster: 'Trade & Resources',
+    heroImage: '/images/units/vrushahi-impex.jpg',
+    heroImageAlt: 'Export trade hub with Indian spices, fresh produce and dry fruits packed for global shipment',
+    summary:
+      'APEDA and Spices Board certified merchant exporter of Indian spices, dry fruits, nuts, millets, fresh produce, honey and handicrafts, established in 2020.',
+    body: [
+      'Vrushahi Impex is a merchant export company established in 2020 and based in Sangli, Maharashtra. It exports Indian spices, nuts, vegetables, handicrafts and coir-based products, and has become one of the key exporters of agro-based commodities, supplied to each client’s requirements.',
+      'Vrushahi Impex is certified by the Spices Board of India and APEDA to export Indian spices, fresh fruits, vegetables, condiments and other food products worldwide. Consignments go through controlled sterilisation for food safety, strict quality control and physical and microbiological testing before shipment, and are delivered on time.',
+      'From spices and honey to herbs, dry fruits, millets and fresh produce, buyers get premium-quality products under one roof, at competitive prices, with a focus on sustainable practices and long-term relationships.',
+    ],
+    sections: [
+      {
+        title: 'Mission & Vision',
+        items: [
+          {
+            title: 'Our Mission',
+            body: 'To deliver benchmark agricultural products and spices globally while maintaining purity, physical and microbiological safety, and ethical trade relationships that empower local farmers and satisfy international buyers.',
+          },
+          {
+            title: 'Our Vision',
+            body: 'To be recognised as India’s most dependable, quality-driven merchant exporter, setting benchmarks in agricultural logistics, food safety and customer satisfaction.',
+          },
+        ],
+      },
+      {
+        title: 'What we export',
+        body: [
+          'Indian Spices · Dry Fruits · Nuts & Nut Products · Healthy Millets · Indian Herbs · Natural Honey · Fresh Fruits · Fresh Vegetables · Handicraft Products',
+        ],
+      },
+      {
+        title: 'Why global importers choose Vrushahi Impex',
+        items: [
+          {
+            title: 'Micro-sterilised quality',
+            body: 'Advanced sterilisation techniques control micro-contamination to international food-safety parameters.',
+          },
+          {
+            title: 'Government certified',
+            body: 'Registered with and certified by the Spices Board of India and APEDA for the export of agricultural commodities.',
+          },
+          {
+            title: 'Global supply chain',
+            body: 'Efficient logistics and cold-chain management for timely, fresh delivery to ports across North America, Europe, the Middle East, Southeast Asia and Australia, with customs and phytosanitary documentation handled end to end.',
+          },
+          {
+            title: 'Custom & private-label packaging',
+            body: 'Vacuum sealing, jute bags, food-grade pouches and buyer-branded private-label packaging on request.',
+          },
+          {
+            title: 'Talk to the trade desk',
+            body: 'Shop no. 1, near Vasant Dada Kusti Kendra, 100 Ft Street, Vasant Nagar, Sangli 416416. Phone/WhatsApp +91 88067 37015 · info@vrushahiimpex.com',
+            cta: { label: 'Send an export enquiry', to: '/contact' },
+          },
+        ],
+      },
+    ],
+    externalSiteUrl: 'https://vrushahiimpex.com',
+    contentStatus: 'complete',
+    imageStatus: 'final',
+    order: 9,
+  },
+  {
     slug: 'industries',
     name: 'Vrushahi Industries',
     shortLabel: 'Industries',
