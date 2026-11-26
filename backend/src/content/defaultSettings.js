@@ -230,14 +230,64 @@ export const defaultSettings = {
       title: 'Vrushahi Foundation',
       navLabel: 'Vrushahi Foundation',
       eyebrow: 'About Vrushahi',
-      summary: 'Information about the Vrushahi Foundation is coming soon.',
-      contentStatus: 'placeholder',
-      image: 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=1200&q=80',
-      imageAlt: 'Vrushahi Foundation community empowerment and social CSR initiatives',
+      summary:
+        'A registered society in Sangli, Maharashtra, working since 2017 with underprivileged children, women, senior citizens and disaster-affected families through education, healthcare, elder care and vocational training.',
+      contentStatus: 'complete',
+      image: '/images/about-foundation.jpg',
+      imageAlt: 'Smiling children supported by Vrushahi Foundation programmes in Sangli',
+      tagline: '“A life not lived for others is not a life.”',
       paragraphs: [
-        'Details of the Vrushahi Foundation’s work are being prepared and will be published here shortly.',
-        'For enquiries about the Foundation in the meantime, please get in touch and we will connect you with the right team.',
+        'Vrushahi Foundation is the social-welfare arm of the Vrushahi Group. It was founded by social workers who were already active in health, education, sustainability, vocational training and child development around Sangli, and was registered as a society on 11 August 2017 under the Societies Registration Act, 1860 (Reg. No. Maharashtra/349/2017).',
+        'The Foundation works among migrant families, abused women, neglected children, senior citizens, school drop-outs and Self-Help Groups across Sangli district. What began as a single Balwadi has grown into six standing programmes, and donations and volunteer hours go straight into those programmes with no middle layers.',
+        'Its work on the ground includes a Balwadi (day-care and pre-school) for children in slum settlements, a pre-school at Tasgaon for deaf and hard-of-hearing children of migrant brick-kiln labourers, ongoing support for a residential children’s home and for senior citizens, and awareness seminars in colleges on the sexual harassment of girl students.',
       ],
+      stats: [
+        { value: '300+', label: 'Children supported through care and education programmes' },
+        { value: '25', label: 'Senior citizens supported every day' },
+        { value: '300', label: 'Children cared for at our partner children’s home' },
+        { value: '100', label: 'Families aided after the Jammu & Kashmir calamity' },
+      ],
+      visionTitle: 'Our Vision',
+      vision:
+        'That the needy women, children and senior citizens we work with regain their human rights and are able to sustain themselves with dignity in society.',
+      missionTitle: 'Our Mission',
+      mission: [
+        'Promote education, food, health and clothing for underprivileged children and women.',
+        'Improve the quality of life of the people we work alongside.',
+        'Promote sustainable social change by improving the living conditions of vulnerable populations.',
+        'Identify and work with marginalised populations, especially underprivileged children.',
+        'Give deserving youth an equal chance to become self-reliant, with a dignified and sustainable quality of life.',
+      ],
+      programsTitle: 'Our Programmes',
+      programs: [
+        {
+          title: 'Education Support',
+          body: 'Balwadi classes, girls’ education and scholarships for children in Sangli’s slum settlements.',
+        },
+        {
+          title: 'Medical Support',
+          body: 'Health camps, nutrition support and funding for critical surgeries for families who cannot afford them.',
+        },
+        {
+          title: 'Old Age Support',
+          body: 'Nutrition, shelter and companionship for senior citizens with nowhere else to turn.',
+        },
+        {
+          title: 'Orphanage Support',
+          body: 'Food, shelter, clothing and medical care for orphaned and semi-orphaned children.',
+        },
+        {
+          title: 'Women Empowerment',
+          body: 'Self-Help Groups and vocational training in tailoring, beautician skills and leatherwork.',
+        },
+        {
+          title: 'Disaster Relief',
+          body: 'Emergency aid for families affected by natural calamities, including the Jammu & Kashmir relief effort.',
+        },
+      ],
+      websiteUrl: 'https://www.vrushahifoundation.org',
+      contactEmail: 'info@vrushahifoundation.org',
+      contactPhone: '+91 99709 07005',
     },
   },
 
